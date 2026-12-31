@@ -1,0 +1,321 @@
+generator client {
+  provider = "prisma-client-js"
+}
+datasource db {
+  provider = "sqlite"
+}
+model User {
+  id String @id @default(uuid())
+  created DateTime @default(now())
+  email String @unique
+  password String
+  role String
+  active Boolean
+  @@index([created])
+  rowsRefreshToken RefreshToken[]
+  rowsAlert Alert[]
+  rowsAlertHistory AlertHistory[]
+  rowsIncident Incident[]
+  rowsIncidentNote IncidentNote[]
+  rowsIncidentHistory IncidentHistory[]
+  rowsReport Report[]
+}
+model RefreshToken {
+  id String @id @default(uuid())
+  created DateTime @default(now())
+  userId String
+  userIdRef User @relation(fields: [userId], references: [id])
+  digest String @unique
+  expires DateTime
+  revoked Boolean
+  family String
+  @@index([created])
+  @@index([userId])
+  @@index([family])
+}
+model LoginAttempt {
+  id String @id @default(uuid())
+  created DateTime @default(now())
+  email String
+  success Boolean
+  @@index([created])
+  @@index([email])
+}
+model Asset {
+  id String @id @default(uuid())
+  created DateTime @default(now())
+  host String
+  criticality Int
+  sim Boolean
+  @@unique([host,sim])
+  @@index([created])
+  @@index([sim])
+  rowsSecurityEvent SecurityEvent[]
+}
+model LogSource {
+  id String @id @default(uuid())
+  created DateTime @default(now())
+  name String
+  kind String
+  active Boolean
+  sim Boolean
+  @@unique([name,sim])
+  @@index([created])
+  @@index([sim])
+  rowsSecurityEvent SecurityEvent[]
+  rowsCollectorStatus CollectorStatus[]
+}
+model SecurityEvent {
+  id String @id @default(uuid())
+  created DateTime @default(now())
+  fingerprint String @unique
+  assetId String
+  assetIdRef Asset @relation(fields: [assetId], references: [id])
+  logSourceId String
+  logSourceIdRef LogSource @relation(fields: [logSourceId], references: [id])
+  occurred DateTime
+  type String
+  severity Int
+  src String
+  dst String
+  username String
+  message String
+  category String
+  metadata String
+  status String
+  sim Boolean
+  @@index([created])
+  @@index([assetId])
+  @@index([logSourceId])
+  @@index([occurred])
+  @@index([type])
+  @@index([sim])
+  rowsDetectionMatch DetectionMatch[]
+  rowsIndicatorMatch IndicatorMatch[]
+}
+model DetectionRule {
+  id String @id @default(uuid())
+  created DateTime @default(now())
+  name String @unique
+  type String
+  threshold Int
+  seconds Int
+  cooldown Int
+  confidence Int
+  active Boolean
+  revision Int
+  @@index([created])
+  @@index([type])
+  rowsDetectionRuleVersion DetectionRuleVersion[]
+  rowsDetectionMatch DetectionMatch[]
+}
+model DetectionRuleVersion {
+  id String @id @default(uuid())
+  created DateTime @default(now())
+  detectionRuleId String
+  detectionRuleIdRef DetectionRule @relation(fields: [detectionRuleId], references: [id])
+  revision Int
+  config String
+  @@unique([detectionRuleId,revision])
+  @@index([created])
+  @@index([detectionRuleId])
+}
+model DetectionMatch {
+  id String @id @default(uuid())
+  created DateTime @default(now())
+  securityEventId String
+  securityEventIdRef SecurityEvent @relation(fields: [securityEventId], references: [id])
+  detectionRuleId String
+  detectionRuleIdRef DetectionRule @relation(fields: [detectionRuleId], references: [id])
+  score Int
+  factors String
+  related String
+  sim Boolean
+  @@index([created])
+  @@index([securityEventId])
+  @@index([detectionRuleId])
+  @@index([sim])
+  rowsAlert Alert[]
+}
+model Alert {
+  id String @id @default(uuid())
+  created DateTime @default(now())
+  detectionMatchId String
+  detectionMatchIdRef DetectionMatch @relation(fields: [detectionMatchId], references: [id])
+  status String
+  severity Int
+  assigned String?
+  assignedRef User? @relation(fields: [assigned], references: [id])
+  suppressed Boolean
+  sim Boolean
+  @@index([created])
+  @@index([detectionMatchId])
+  @@index([assigned])
+  @@index([sim])
+  rowsAlertHistory AlertHistory[]
+  rowsIncidentAlert IncidentAlert[]
+  rowsNotification Notification[]
+}
+model AlertHistory {
+  id String @id @default(uuid())
+  created DateTime @default(now())
+  alertId String
+  alertIdRef Alert @relation(fields: [alertId], references: [id])
+  actor String
+  actorRef User @relation(fields: [actor], references: [id])
+  detail String
+  @@index([created])
+  @@index([alertId])
+  @@index([actor])
+}
+model Incident {
+  id String @id @default(uuid())
+  created DateTime @default(now())
+  title String
+  status String
+  severity Int
+  assigned String?
+  assignedRef User? @relation(fields: [assigned], references: [id])
+  summary String
+  remediation String
+  sim Boolean
+  @@index([created])
+  @@index([assigned])
+  @@index([sim])
+  rowsIncidentAlert IncidentAlert[]
+  rowsIncidentNote IncidentNote[]
+  rowsIncidentHistory IncidentHistory[]
+}
+model IncidentAlert {
+  id String @id @default(uuid())
+  created DateTime @default(now())
+  incidentId String
+  incidentIdRef Incident @relation(fields: [incidentId], references: [id])
+  alertId String
+  alertIdRef Alert @relation(fields: [alertId], references: [id])
+  @@unique([incidentId,alertId])
+  @@index([created])
+  @@index([incidentId])
+  @@index([alertId])
+}
+model IncidentNote {
+  id String @id @default(uuid())
+  created DateTime @default(now())
+  incidentId String
+  incidentIdRef Incident @relation(fields: [incidentId], references: [id])
+  actor String
+  actorRef User @relation(fields: [actor], references: [id])
+  text String
+  evidence String
+  @@index([created])
+  @@index([incidentId])
+  @@index([actor])
+}
+model IncidentHistory {
+  id String @id @default(uuid())
+  created DateTime @default(now())
+  incidentId String
+  incidentIdRef Incident @relation(fields: [incidentId], references: [id])
+  actor String
+  actorRef User @relation(fields: [actor], references: [id])
+  detail String
+  @@index([created])
+  @@index([incidentId])
+  @@index([actor])
+}
+model ThreatIndicator {
+  id String @id @default(uuid())
+  created DateTime @default(now())
+  type String
+  value String
+  sim Boolean?
+  @@unique([value,sim])
+  category String
+  source String
+  confidence Int
+  severity Int
+  first DateTime
+  last DateTime
+  expires DateTime
+  active Boolean
+  @@index([created])
+  @@index([type])
+  rowsIndicatorMatch IndicatorMatch[]
+}
+model IndicatorMatch {
+  id String @id @default(uuid())
+  created DateTime @default(now())
+  threatIndicatorId String
+  threatIndicatorIdRef ThreatIndicator @relation(fields: [threatIndicatorId], references: [id])
+  securityEventId String
+  securityEventIdRef SecurityEvent @relation(fields: [securityEventId], references: [id])
+  sim Boolean
+  @@unique([threatIndicatorId,securityEventId])
+  @@index([created])
+  @@index([threatIndicatorId])
+  @@index([securityEventId])
+  @@index([sim])
+}
+model SystemMetric {
+  id String @id @default(uuid())
+  created DateTime @default(now())
+  cpu Float
+  ram Float
+  disk Float
+  uptime Float
+  details String
+  latency Float
+  @@index([created])
+}
+model CollectorStatus {
+  id String @id @default(uuid())
+  created DateTime @default(now())
+  logSourceId String
+  logSourceIdRef LogSource @relation(fields: [logSourceId], references: [id])
+  state String
+  detail String
+  @@index([created])
+  @@index([logSourceId])
+}
+model Notification {
+  id String @id @default(uuid())
+  created DateTime @default(now())
+  alertId String
+  alertIdRef Alert @relation(fields: [alertId], references: [id])
+  sim Boolean
+  @@index([created])
+  @@index([alertId])
+  @@index([sim])
+}
+model AuditLog {
+  id String @id @default(uuid())
+  created DateTime @default(now())
+  actor String
+  action String
+  resource String
+  result String
+  metadata String
+  previous String
+  digest String @unique
+  @@index([created])
+}
+model Report {
+  id String @id @default(uuid())
+  created DateTime @default(now())
+  actor String
+  actorRef User @relation(fields: [actor], references: [id])
+  kind String
+  format String
+  filters String
+  sim Boolean
+  @@index([created])
+  @@index([actor])
+  @@index([sim])
+}
+model SystemSetting {
+  id String @id @default(uuid())
+  created DateTime @default(now())
+  key String @unique
+  value String
+  @@index([created])
+}

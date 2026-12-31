@@ -1,0 +1,12 @@
+{
+  "framework": null,
+  "installCommand": "npm ci --include=dev -w apps/web --include-workspace-root",
+  "buildCommand": "node scripts/check-origin.cjs && npm run build -w apps/web",
+  "outputDirectory": "apps/web/dist",
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
+  ]
+}

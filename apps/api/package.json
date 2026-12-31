@@ -1,0 +1,50 @@
+{
+  "name": "@cybershield/api",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "generate": "prisma generate",
+    "migrate": "prisma migrate deploy",
+    "build": "tsc",
+    "start": "node ../../scripts/check.cjs --ports 3010 && node dist/main.js",
+    "test": "jest --runInBand"
+  },
+  "dependencies": {
+    "@nestjs/common": "11",
+    "@nestjs/core": "11",
+    "@nestjs/platform-express": "11",
+    "@nestjs/swagger": "11",
+    "@nestjs/jwt": "11",
+    "@nestjs/throttler": "6",
+    "reflect-metadata": "0.2",
+    "rxjs": "7",
+    "class-validator": "0.14",
+    "class-transformer": "0.5",
+    "helmet": "8",
+    "express": "5",
+    "zod": "4",
+    "argon2": "0.44",
+    "socket.io": "4",
+    "csv-parse": "6",
+    "@prisma/client": "7",
+    "@prisma/adapter-better-sqlite3": "7",
+    "better-sqlite3": "12"
+  },
+  "devDependencies": {
+    "prisma": "7",
+    "jest": "30",
+    "ts-jest": "29.4",
+    "@types/jest": "30",
+    "supertest": "7",
+    "socket.io-client": "4",
+    "@types/supertest": "6",
+    "@types/express": "5"
+  },
+  "jest": {
+    "cacheDirectory": "../../.cache/jest",
+    "transform": {
+      "^.+\\.ts$": ["ts-jest", {"tsconfig": {"isolatedModules": true}}]
+    },
+    "testEnvironment": "node"
+  }
+}

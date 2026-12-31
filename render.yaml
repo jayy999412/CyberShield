@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: cybershield-api
+    runtime: node
+    plan: free
+    buildCommand: npm ci --include=dev -w apps/api --include-workspace-root && npm run generate -w apps/api && npm run build -w apps/api
+    startCommand: node scripts/cloud-db.cjs && npm run migrate -w apps/api && node apps/api/dist/main.js
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: NODE_ENV
+        value: production
+      - key: CYBERSHIELD_CLOUD
+        value: "true"
+      - key: WEB_ORIGIN
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ADMIN_SETUP_CODE
+        generateValue: true

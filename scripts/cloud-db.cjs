@@ -1,0 +1,5 @@
+const {mkdirSync}=require('node:fs')
+const {DatabaseSync}=require('node:sqlite')
+if(process.env.CYBERSHIELD_CLOUD!=='true')throw Error('Cloud startup only')
+mkdirSync('data',{recursive:true})
+new DatabaseSync('data/cybershield.db').close()
