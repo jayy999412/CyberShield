@@ -33,3 +33,6 @@ Example POST events payload
 {"rows":[{"type":"application","host":"authorized-app","message":"Service ready","severity":0}]}
 ```
 Supply occurred in ISO format for idempotent retries. A manually submitted record without time is treated as a new observation. Socket.IO handshake uses auth.token and browser origin. Listen for change.
+
+## Indicator scope
+Send sim as a boolean alongside format and content, outside the indicator array. Omission defaults to live. Supply the same scope for updates. Administrators can review unclassified imports with GET /api/v1/intelligence/legacy and assign each with POST /api/v1/intelligence/classify using id and sim. Legacy review is local only.

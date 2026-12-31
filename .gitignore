@@ -23,3 +23,17 @@ playwright-report/
 *.har
 *.zip
 *.heapsnapshot
+
+# Private workspace notes and credential files
+/PROJECT_PROTECTION_POLICY.md
+/PROJECT_STATUS.md
+/TESTING_REPORT.md
+/IMPLEMENTATION_PLAN.md
+credentials/
+secrets/
+*.p12
+*.kdbx
+*.credentials
+*.secret
+*.token
+.git-credentials
