@@ -8,6 +8,7 @@ import helmet from 'helmet'
 import {json,Request,Response,NextFunction} from 'express'
 import {randomUUID} from 'node:crypto'
 import {ZodError} from 'zod'
+import {Guest} from './guest'
 import {Auth} from './auth'
 import {Operations} from './operations'
 import {Monitor,stop} from './monitor'
@@ -22,7 +23,7 @@ class Health{
  return {application:'ok',database:'ok',latencyMs:performance.now()-start}
  }
 }
-@Module({imports:[ThrottlerModule.forRoot([{ttl:60000,limit:120}])],controllers:[Health,Auth,Operations,Monitor,Admin],providers:[{provide:APP_GUARD,useClass:ThrottlerGuard},{provide:APP_GUARD,useClass:Guard}]})
+@Module({imports:[ThrottlerModule.forRoot([{ttl:60000,limit:120}])],controllers:[Health,Guest,Auth,Operations,Monitor,Admin],providers:[{provide:APP_GUARD,useClass:ThrottlerGuard},{provide:APP_GUARD,useClass:Guard}]})
 class App{}
 export async function create(){
  const app=await NestFactory.create(App,{bodyParser:false,logger:false})
@@ -32,12 +33,15 @@ export async function create(){
  app.enableCors({origin,credentials:true})
  app.use((r:Request,res:Response,next:NextFunction)=>{
  res.setHeader('X-Request-ID',randomUUID());res.setHeader('Cache-Control','no-store')
+ // Reject demo tickets before account throttling, refresh cookies and local telemetry.
+ if(r.headers.authorization?.startsWith('Bearer guest_')&&
+    !(r.method==='GET'&&r.path==='/api/v1/guest/snapshot'))return res.sendStatus(403)
  if((r.headers.origin&&r.headers.origin!==origin)||(!cloud&&!testing&&r.headers.host!=='127.0.0.1:3010')||(r.method==='POST'&&(!r.is('application/json')||r.headers['x-cybershield']!=='1')))return res.sendStatus(403)
  next()
  })
  let count=0,denied=0,since=Date.now()
  app.use((r:Request,res:Response,next:NextFunction)=>{
- if(!cloud&&!testing&&r.path.startsWith('/api/v1/')){
+ if(!cloud&&!testing&&r.path.startsWith('/api/v1/')&&!r.path.startsWith('/api/v1/guest/')){
  if(Date.now()-since>=60000){since=Date.now();count=denied=0}
  const record=(type:string)=>{void serial(()=>ingest([{type,category:'api',message:'Local API threshold crossed',severity:2}],false,'CyberShield')).catch(()=>undefined)}
  if(++count===100)record('api_burst')

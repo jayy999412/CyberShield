@@ -30,6 +30,31 @@ test('cloud sandbox: bootstrap, permissions, synthetic investigation, reports an
   const post=(path:string,body:object)=>http.post('/api/v1/'+path).set('Origin',origin).set('X-CyberShield','1').set('Authorization','Bearer '+token).send(body)
   const get=(path:string)=>http.get('/api/v1/'+path).set('Origin',origin).set('Authorization','Bearer '+token).expect(200)
   try{
+    const guest=await post('guest/session',{}).expect(201)
+    expect(guest.headers['set-cookie']).toBeUndefined()
+    expect(guest.body.expires-Date.now()).toBeLessThanOrEqual(600000)
+    const bearer='Bearer '+guest.body.ticket
+    const snapshot='/api/v1/guest/snapshot'
+    await http.get(snapshot).expect(401)
+    await http.get(snapshot).set('Authorization',bearer+'x').expect(401)
+    await http.get(snapshot+'?sim=false').set('Authorization',bearer).expect(400)
+    const data=await http.get(snapshot).set('Authorization',bearer).expect(200)
+    expect(data.body.synthetic).toBe(true)
+    expect(data.body.cases).toHaveLength(3)
+    expect(JSON.stringify(data.body)).not.toMatch(/password|secret|@|token|hidden fixture/i)
+    for(const path of ['users','settings','audit','audit/verify','auth/me','auth/sessions','dashboard','events','detections','alerts','incidents','reports','monitoring','intelligence','assets','rules','collectors']){
+      await http.get('/api/v1/'+path).set('Authorization',bearer).expect(403)
+    }
+    for(const path of ['auth/setup','auth/login','auth/refresh','auth/logout','users','users/update','events','alerts','incidents','reports','monitoring','intelligence','rules','settings']){
+      await http.post('/api/v1/'+path).set('X-CyberShield','1').set('Authorization',bearer).send({sim:true}).expect(403)
+    }
+    await http.post(snapshot).set('X-CyberShield','1').set('Authorization',bearer).send({}).expect(403)
+    await http.delete('/api/v1/guest/snapshot').set('Authorization',bearer).expect(403)
+    expect(await db.auditLog.count()).toBe(0)
+    expect(await db.refreshToken.count()).toBe(0)
+    expect(await db.user.count()).toBe(0)
+    for(let i=0;i<9;i++)await post('guest/session',{}).expect(201)
+    await post('guest/session',{}).expect(429)
     const health=await get('health')
     expect(health.body.database).toBe('ok')
     expect(health.headers['access-control-allow-origin']).toBe(origin)

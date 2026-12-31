@@ -1,3 +1,4 @@
+import {GuestView,explore} from './guest'
 import {useEffect,useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import {BrowserRouter,NavLink,useLocation,Navigate} from 'react-router-dom'
@@ -23,6 +24,12 @@ const pages=[
 const client=new QueryClient({defaultOptions:{queries:{retry:false,refetchOnWindowFocus:false}}})
 type User={email:string,role:string,sid:string}
 function Root(){
+ const [guest,setGuest]=useState<Awaited<ReturnType<typeof explore>>>()
+ const [busy,setBusy]=useState(false)
+ async function visit(){
+  setBusy(true);message('')
+  try{setGuest(await explore())}catch(err){message(String(err))}finally{setBusy(false)}
+ }
  const [user,setUser]=useState<User>(),[setup,setSetup]=useState(false),[error,message]=useState(''),[ready,setReady]=useState(false)
  async function enter(path:string,body:Row){
  const {access}=await api<{access:string}>(path,body)
@@ -34,9 +41,11 @@ function Root(){
  const timer=setTimeout(()=>void enter('auth/refresh',{}).catch(exit),480000)
  return ()=>clearTimeout(timer)},[user])
  if(!ready)return <p>Connecting…</p>
+ if(guest)return <GuestView snapshot={guest} exit={()=>setGuest(undefined)}/>
  if(user)return <Console user={user} exit={exit}/>
  return <main className="login"><article><ShieldCheck size={42}/><h1>CyberShield</h1><p>{setup?'First administrator':'Security operations · Sign in'}</p>
- <form onSubmit={async e=>{e.preventDefault();const body=Object.fromEntries(new FormData(e.currentTarget))
+ {!setup&&<div className="my-4"><Button className="w-full" type="button" disabled={busy} onClick={visit}>{busy?'Opening demo...':'Explore Live Demo'}</Button><p className="text-center text-sm">Read-only synthetic data. No account needed.</p></div>}
+ <form onSubmit={async e=>{e.preventDefault();if(busy)return;const body=Object.fromEntries(new FormData(e.currentTarget))
  try{if(setup){await api('auth/setup',body);setSetup(false);await enter('auth/login',{email:body.email,password:body.password})}else await enter('auth/login',body)}catch(err){message(String(err))}}}>
  <label>Email<Input name="email" autoComplete="username" type="email" required/></label><label>Password<Input name="password" autoComplete={setup?"new-password":"current-password"} type="password" minLength={12} required/></label>
  {setup&&<label>{demo?'Administrator setup code':'Local setup code'}<Input type="password" name="code" required/></label>}

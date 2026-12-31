@@ -77,3 +77,5 @@ footer{justify-content:center}
 .training p{font-size:13px;margin:12px 0 0}
 .training [role=alert]{color:#ef776b}
 @media(max-width:640px){.training-fields{grid-template-columns:1fr}.training-count{margin-left:0}.training-actions button{width:100%}}
+
+.shell.guest{display:block}.guest main{max-width:980px;margin:auto;padding:clamp(12px,4vw,36px);overflow-wrap:anywhere}.guest article{margin:16px 0}.guest nav button{flex:1 1 auto}.guest details{margin-top:10px}

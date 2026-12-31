@@ -43,3 +43,7 @@ Run `npm test` for sequential API and web suites. Run `node tests/smoke.mjs` and
 
 ### Low-memory frontend verification
 Run `npm run typecheck -w apps/web` to check the React application and then Vite and tests in separate processes. The normal web build runs both checks before bundling. The API test suite also verifies cloud restrictions, security headers, session cookies and a full synthetic incident lifecycle in a disposable SQLite database.
+
+## Guest demo
+
+Choose **Explore Live Demo** to browse a ten-minute synthetic investigation snapshot. Guest tickets use a separate process-local signing key and expire on restart. The browser discards the ticket after fetching the snapshot. Exit or reload to return to sign-in. Guests do not open a live socket or read or write any database records.

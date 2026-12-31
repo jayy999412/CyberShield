@@ -59,6 +59,9 @@ export class Guard implements CanActivate{
  const r=ctx.switchToHttp().getRequest<Req>()
  if(!r.path.startsWith('/api/v1/')||!/^[a-z/]+$/.test(r.path.slice(8)))throw new ForbiddenException()
  const path=r.path.slice(8).replace(/\/$/,'')
+ if(path==='guest/snapshot'&&r.method==='GET')return true // Guest.snapshot verifies its independent signature.
+ if(r.headers.authorization?.startsWith('Bearer guest_'))throw new ForbiddenException()
+ if(path==='guest/session'&&r.method==='POST')return true
  if(['auth/login','auth/setup','auth/refresh','health'].includes(path))return true
  const a=r.actor=await authenticate(r.headers.authorization?.replace(/^Bearer /,'')??'')
  const group=path.split('/')[0]!
