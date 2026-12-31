@@ -39,7 +39,7 @@ function Root(){
  <form onSubmit={async e=>{e.preventDefault();const body=Object.fromEntries(new FormData(e.currentTarget))
  try{if(setup){await api('auth/setup',body);setSetup(false);message('Account created. Sign in.')}else await enter('auth/login',body)}catch(err){message(String(err))}}}>
  <label>Email<Input name="email" type="email" required/></label><label>Password<Input name="password" type="password" minLength={12} required/></label>
- {setup&&<label>Local setup code<Input type="password" name="code" required/></label>}
+ {setup&&<label>{demo?'Administrator setup code':'Local setup code'}<Input type="password" name="code" required/></label>}
  <Button>{setup?'Create administrator':'Sign in'}</Button></form><p role="status">{error}</p><button onClick={()=>setSetup(!setup)}>{setup?'Return to login':'First run setup'}</button></article></main>
 }
 function Assets({run,sim}:{run:Run,sim:boolean}){
@@ -117,7 +117,7 @@ function Console({user,exit}:{user:User,exit:()=>void}){
  {['users','rules','intelligence','incidents'].includes(path)&&write&&(admin||!['users','rules'].includes(path))&&<Form {...{run,path}} extra={['incidents','intelligence'].includes(path)?{sim}:{}} label={'Add · '+current[1]}/>}
  {path==='reports'&&<Form {...{run,path}} extra={filters()} label="Export report"/>}
  {path==='audit'&&<Button onClick={()=>void run('audit/verify')}>Verify chain</Button>}
- {path==='settings'&&<><Form run={run} path="settings" label="Retention days"/><Form run={run} path="settings/prune" label="Prune eligible records"/>{!demo&&<><Form run={run} path="collectors" label="Configure application source"/><Button onClick={()=>void run('collectors')}>Collector history</Button></>}<Assets run={run} sim={sim}/></>}
+ {path==='settings'&&<><Form run={run} path="settings" label="Retention days"/><Form run={run} path="settings/prune" label="Prune eligible records"/>{!demo&&<><Form run={run} path="collectors" label="Configure application source"/><Button onClick={()=>void run('collectors')}>Collector history</Button><Assets run={run} sim={sim}/></>}</>}
  {path==='monitoring'&&admin&&!sim&&<div className="toolbar">{['start','pause','stop'].map(action=><Button key={action} onClick={()=>{
  if(action==='start'&&!confirm('Authorize read-only host and interface samples every 30 seconds?'))return
  void run('monitoring',{mode:'host',approved:true,action})

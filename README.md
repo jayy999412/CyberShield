@@ -40,3 +40,6 @@ Risk scores are heuristics. No autonomous blocking or offensive actions are impl
 Run `npm test` for sequential API and web suites. Run `node tests/smoke.mjs` and `node tests/extensions.mjs` for lightweight checks. Use `npm run lint` with root tooling installed. Browser tests are optional and require a local browser installation.
 
 [Architecture](ARCHITECTURE.md) · [Database](DATABASE_DESIGN.md) · [Operator guide](USER_GUIDE.md) · [Security](SECURITY.md) · [Deployment](DEPLOYMENT.md) · [Limitations](LIMITATIONS.md)
+
+### Low-memory frontend verification
+Run `npm run typecheck -w apps/web` to check the React application and then Vite and tests in separate processes. The normal web build runs both checks before bundling. The API test suite also verifies cloud restrictions, security headers, session cookies and a full synthetic incident lifecycle in a disposable SQLite database.

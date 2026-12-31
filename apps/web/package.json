@@ -6,7 +6,8 @@
   "scripts": {
     "start": "node ../../scripts/check.cjs --ports 5178 && node ../../scripts/serve.cjs",
     "dev": "node ../../scripts/check.cjs --ports 5178 && vite",
-    "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.tools.json --noEmit",
+    "build": "npm run typecheck && vite build",
     "test": "vitest run --maxWorkers=1"
   },
   "dependencies": {

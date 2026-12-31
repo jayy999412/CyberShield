@@ -9,3 +9,9 @@ it('offers only the current incident stage and the next stage',()=>{
  expect(html).not.toContain('Resolved')
  expect(render('Closed')).not.toContain('Investigating')
 })
+
+it('offers synthetic health reports and hides incompatible audit exports',()=>{
+ const html=renderToStaticMarkup(<Form path="reports" extra={{sim:'true'}} label="Export" run={async()=>{}}/>)
+ expect(html).toContain('Health')
+ expect(html).not.toContain('Audit')
+})

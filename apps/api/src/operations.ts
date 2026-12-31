@@ -1,12 +1,12 @@
 import {Body,Controller,Get,Post,Req as RequestParam,Query,ConflictException} from '@nestjs/common'
-import {db,audit,serial,Req,Tx} from './security'
+import {cloud,db,audit,serial,Req,Tx} from './security'
 import {ingest,parseRows,incident,notify} from './pipeline'
 import {hash,redact,triggered,canMove,lifecycle,defaults} from './domain'
 import {z} from 'zod'
 import {simulationStatus} from './simulation'
 export const id=z.uuid(),text=z.string().trim().min(1).max(500).transform(redact),severity=z.number().int().min(0).max(4)
 export const filter=z.object({
- sim:z.enum(['true','false']).default('false').transform(x=>x==='true'),
+ sim:z.enum(['true','false']).default('false').transform(x=>cloud||x==='true'),
  from:z.coerce.date().default(()=>new Date(Date.now()-86400000)),to:z.coerce.date().default(()=>new Date()),
  severity:z.coerce.number().int().min(0).max(4).optional(),q:z.string().max(100).default(''),
  page:z.coerce.number().int().min(1).max(10000).default(1),order:z.enum(['asc','desc']).default('desc')
@@ -117,6 +117,6 @@ export class Operations{
  recent:await db.securityEvent.findMany({where:events,orderBy:{occurred:'desc'},take:5}),
  incidents:await db.incident.findMany({where:base,orderBy:{created:'desc'},take:5}),
  health:sim?null:await db.systemMetric.findFirst({where:{created},orderBy:{created:'desc'}}),
- collectors:await db.logSource.findMany({where:{sim},include:{rowsCollectorStatus:{take:1,orderBy:{created:'desc'}}}})}
+ collectors:cloud?[]:await db.logSource.findMany({where:{sim},include:{rowsCollectorStatus:{take:1,orderBy:{created:'desc'}}}})}
  }
 }

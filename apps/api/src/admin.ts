@@ -1,7 +1,7 @@
 import {Controller,Get,Post,Req as RequestParam,Body,Query,ForbiddenException} from '@nestjs/common'
 import {z} from 'zod'
 import {filter,page,change} from './operations'
-import {audit,db,serial,Req,roles} from './security'
+import {cloud,audit,db,serial,Req,roles} from './security'
 import {csv,hash} from './domain'
 @Controller()
 export class Admin{
@@ -32,8 +32,8 @@ export class Admin{
  return serial(()=>db.$transaction(async tx=>{
  const days=Number((await tx.systemSetting.findUniqueOrThrow({where:{key:'retentionDays'}})).value)
  const created={lt:new Date(Date.now()-days*86400000)}
- const events=await tx.securityEvent.deleteMany({where:{created,rowsDetectionMatch:{none:{}},rowsIndicatorMatch:{none:{}}}})
- const metrics=await tx.systemMetric.deleteMany({where:{created}})
+ const events=await tx.securityEvent.deleteMany({where:{created,...(cloud?{sim:true}:{}),rowsDetectionMatch:{none:{}},rowsIndicatorMatch:{none:{}}}})
+ const metrics=cloud?{count:0}:await tx.systemMetric.deleteMany({where:{created}})
  await audit(tx,r.actor.id,'retention.prune','storage','OK',JSON.stringify({events,metrics}))
  return {events,metrics}
  }))
@@ -51,12 +51,17 @@ export class Admin{
  const incidents=await db.incident.findMany({where:{...base,severity},include:{rowsIncidentHistory:true,rowsIncidentNote:true,rowsIncidentAlert:true},...limit})
  const rows=kind==='Incident'?incidents:
  kind==='Audit'?await db.auditLog.findMany({where:{created},...limit}):
- kind==='Health'?sim?[]:await db.systemMetric.findMany({where:{created},...limit}):
+ kind==='Health'?sim?await db.securityEvent.findMany({where:{sim:true,occurred:created,category:'health',severity},...limit}):await db.systemMetric.findMany({where:{created},...limit}):
  kind==='Detection'?await db.detectionMatch.findMany({where:{...base,securityEventIdRef:{severity}},...limit}):
  await db.securityEvent.findMany({where:{sim,occurred:created,severity,category:kind==='Network'?'network':undefined,type:kind==='Authentication'?{in:['login_failed','login_success']}:undefined},...limit})
  const trends:Record<string,number>={}
  for(const row of rows){const day=row.created.toISOString().slice(0,10);trends[day]=(trends[day]??0)+1}
- const summary={kind,scope:sim?'SIMULATION':'LIVE',range:created,records:rows.length,incidents:incidents.length,trends,executive:rows.length+' records and '+incidents.length+' incidents in this sample.',recommendation:incidents.length?'Review open incidents and corroborate evidence before intervention.':'Verify collector coverage and review high-risk matches.',coverage:'Newest 500 per section. Trends by ingestion date. Severity applies to events and incidents. Missing records do not establish safety.'}
+ const health=kind==='Health'&&sim?{
+   source:'Synthetic event records only. No host telemetry.',
+   resourceWarnings:rows.filter(row=>'type' in row&&row.type==='resource_high').length,
+   interruptions:rows.filter(row=>'type' in row&&row.type==='collector_down').length
+ }:undefined
+ const summary={kind,...(health?{health}:{}),scope:sim?'SIMULATION':'LIVE',range:created,records:rows.length,incidents:incidents.length,trends,executive:rows.length+' records and '+incidents.length+' incidents in this sample.',recommendation:incidents.length?'Review open incidents and corroborate evidence before intervention.':'Verify collector coverage and review high-risk matches.',coverage:'Newest 500 per section. Trends by ingestion date. Severity applies to events and incidents. Missing records do not establish safety.'}
  await change(r,'report.export',tx=>tx.report.create({data:{actor:r.actor.id,kind,format,sim,filters:JSON.stringify({created,severity})}}))
  return format==='CSV'?{csv:csv([summary,...rows,...(kind==='Incident'?[]:incidents)])}:{summary,rows,incidents}
  }

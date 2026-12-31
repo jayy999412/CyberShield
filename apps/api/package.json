@@ -12,38 +12,45 @@
   "dependencies": {
     "@nestjs/common": "11",
     "@nestjs/core": "11",
+    "@nestjs/jwt": "11",
     "@nestjs/platform-express": "11",
     "@nestjs/swagger": "11",
-    "@nestjs/jwt": "11",
     "@nestjs/throttler": "6",
+    "@prisma/adapter-better-sqlite3": "7",
+    "@prisma/client": "7",
+    "argon2": "0.44",
+    "better-sqlite3": "12",
+    "class-transformer": "0.5",
+    "class-validator": "0.14",
+    "csv-parse": "7.0.2",
+    "express": "5",
+    "helmet": "8",
     "reflect-metadata": "0.2",
     "rxjs": "7",
-    "class-validator": "0.14",
-    "class-transformer": "0.5",
-    "helmet": "8",
-    "express": "5",
-    "zod": "4",
-    "argon2": "0.44",
     "socket.io": "4",
-    "csv-parse": "6",
-    "@prisma/client": "7",
-    "@prisma/adapter-better-sqlite3": "7",
-    "better-sqlite3": "12"
+    "zod": "4"
   },
   "devDependencies": {
-    "prisma": "7",
-    "jest": "30",
-    "ts-jest": "29.4",
+    "@types/express": "5",
     "@types/jest": "30",
-    "supertest": "7",
-    "socket.io-client": "4",
     "@types/supertest": "6",
-    "@types/express": "5"
+    "jest": "30",
+    "prisma": "7",
+    "socket.io-client": "4",
+    "supertest": "7",
+    "ts-jest": "29.4"
   },
   "jest": {
     "cacheDirectory": "../../.cache/jest",
     "transform": {
-      "^.+\\.ts$": ["ts-jest", {"tsconfig": {"isolatedModules": true}}]
+      "^.+\\.ts$": [
+        "ts-jest",
+        {
+          "tsconfig": {
+            "isolatedModules": true
+          }
+        }
+      ]
     },
     "testEnvironment": "node"
   }

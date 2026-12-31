@@ -16,6 +16,6 @@ services:
       - key: WEB_ORIGIN
         sync: false
       - key: JWT_SECRET
-        generateValue: true
+        sync: false
       - key: ADMIN_SETUP_CODE
         generateValue: true

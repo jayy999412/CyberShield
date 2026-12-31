@@ -30,7 +30,7 @@ export class Monitor{
  @Get('monitoring') async metrics(@Query() query:unknown){
  const {sim,created,limit}=page(query)
  const training=sim?await simulationStatus():undefined
- return {jobs:sim?[]:status(),running:sim?undefined:!!live,training,metrics:sim?[]:await db.systemMetric.findMany({where:{created},...limit}),sources:await db.logSource.findMany({where:{sim},include:{rowsCollectorStatus:{orderBy:{created:'desc'},take:1}}})}
+ return {jobs:sim?[]:status(),running:sim?undefined:!!live,training,metrics:sim?[]:await db.systemMetric.findMany({where:{created},...limit}),sources:cloud?[]:await db.logSource.findMany({where:{sim},include:{rowsCollectorStatus:{orderBy:{created:'desc'},take:1}}})}
  }
  @Post('monitoring') control(@RequestParam() r:Req,@Body() body:unknown){
  if(r.actor.role!==roles[0])throw new ForbiddenException()
@@ -50,7 +50,7 @@ export class Monitor{
  @Get('monitoring/network') async network(@Query() query:unknown){
  const {sim,created,limit}=page(query)
  const where={sim,category:'network',occurred:created}
- return {timeline:await db.securityEvent.findMany({where,...limit,include:{rowsIndicatorMatch:true,rowsDetectionMatch:{include:{rowsAlert:true}}}}),destinations:await db.securityEvent.groupBy({by:['dst'],where,_count:true}),interfaces:sim?null:(await db.systemMetric.findFirst({orderBy:{created:'desc'}}))?.details,coverage:'Submitted records and optional IPv4 TCP counters. Failures and retransmissions are cumulative. Endpoint inventory and packet capture unavailable.'}
+ return {timeline:await db.securityEvent.findMany({where,...limit,include:{rowsIndicatorMatch:true,rowsDetectionMatch:{include:{rowsAlert:true}}}}),destinations:await db.securityEvent.groupBy({by:['dst'],where,_count:true}),interfaces:sim?null:(await db.systemMetric.findFirst({orderBy:{created:'desc'}}))?.details,coverage:cloud?'Synthetic network events only. No host interfaces or network counters.':'Submitted records and optional IPv4 TCP counters. Failures and retransmissions are cumulative. Endpoint inventory and packet capture unavailable.'}
  }
  @Get('collectors') sources(){return db.logSource.findMany({include:{rowsCollectorStatus:{orderBy:{created:'desc'},take:5}}})}
  @Post('collectors') source(@RequestParam() r:Req,@Body() body:unknown){
@@ -74,7 +74,7 @@ export class Monitor{
  @Post('intelligence') add(@RequestParam() r:Req,@Body() body:unknown){
  const data=z.object({sim:z.boolean().default(false),format:z.enum(['json','csv']),content:z.string().max(100000)}).parse(body)
  if(cloud&&!data.sim)throw new ForbiddenException()
- const rows=z.array(z.object({type:z.enum(['Domain','IP','Hash','URL']),value:z.string().max(500),category:text,source:text,confidence:z.coerce.number().int().min(0).max(100),severity:z.coerce.number().pipe(severity),first:z.coerce.date(),last:z.coerce.date(),expires:z.coerce.date()}).strict().refine(v=>v.first<=v.last&&v.last<v.expires)).min(1).max(50).parse(parseRows(data.format,data.content))
+ const rows=z.array(z.object({type:z.enum(['Domain','IP','Hash','URL']),value:z.string().max(500),category:text,source:text,confidence:z.coerce.number().int().min(0).max(100),severity:z.coerce.number().pipe(severity),first:z.coerce.date(),last:z.coerce.date(),expires:z.coerce.date()}).strict().refine(v=>v.first<=v.last&&v.last<v.expires)).min(1).max(50).parse(parseRows(data.format,data.content,'indicators'))
  return serial(()=>db.$transaction(async tx=>{
  for(const row of rows){
  let value:string

@@ -1,5 +1,5 @@
 import {z} from 'zod'
-import {parse} from 'csv-parse/sync'
+import {parseCsv} from './csv'
 import {db,Tx,audit} from './security'
 import {defaults,score,triggered,redact,fingerprint} from './domain'
 import {isIP} from 'node:net'
@@ -18,14 +18,14 @@ export const eventSchema=z.object({
  username:clean.default(''),message:clean,category:clean.default('application'),
  metadata:z.object({code:clean.optional(),component:clean.optional(),indicator:clean.optional()}).default({})
 }).strict()
-export function parseRows(format:string,text:string):unknown{
+export function parseRows(format:string,text:string,kind:'events'|'indicators'='events'):unknown{
  if(format==='windows'){
  const rows=z.array(z.object({Id:z.number().int(),TimeCreated:z.iso.datetime({offset:true}),MachineName:z.string(),RecordId:z.coerce.string().regex(/^\d+$/)}).strict()).max(50).parse(parseRows('json',text))
  const types:Record<number,string>={4624:'login_success',4625:'login_failed',4728:'privilege_change',4732:'privilege_change',4756:'privilege_change',1102:'abnormal_auth'}
  return rows.map(r=>({occurred:r.TimeCreated,host:r.MachineName,type:types[r.Id]??'windows_event',category:'windows',severity:r.Id===4624?0:2,message:'Authorized Windows event '+r.Id,metadata:{code:r.RecordId}}))
  }
  if(format==='csv'){
- try{return parse(text,{columns:true,bom:true,skip_empty_lines:true,max_record_size:4096})}catch{throw new z.ZodError([])}
+ return parseCsv(text,kind)
  }
  if(format==='text')return text.trim().split(/\r?\n/).map(message=>({message,type:/error/i.test(message)?'app_error':'application'}))
  try{return JSON.parse(text)}catch{throw new z.ZodError([])}

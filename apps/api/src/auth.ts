@@ -1,6 +1,7 @@
 import {Controller,Get,Post,Body,Req as RequestParam,Res,UnauthorizedException,ForbiddenException,ConflictException} from '@nestjs/common'
 import {IsEmail,IsString,Length,IsOptional,IsIn} from 'class-validator'
 import {hash as passwordHash,verify,argon2id} from 'argon2'
+import {Throttle} from '@nestjs/throttler'
 import {randomUUID,timingSafeEqual} from 'node:crypto'
 import type {Response} from 'express'
 import {cloud,db,setup,audit,serial,nonce,jwt,safe,roles,Req,Tx} from './security'
@@ -22,9 +23,14 @@ async function issue(tx:Tx,userId:string,res:Response,family:string=randomUUID()
 }
 @Controller()
 export class Auth{
+ @Throttle({default:{limit:5,ttl:60000,blockDuration:60000}})
  @Post('auth/setup') setup(@Body() b:Credentials){
  return serial(async()=>{
- if(!b.code||!timingSafeEqual(Buffer.from(hash(b.code)),Buffer.from(hash(setup))))throw new ForbiddenException()
+ if(!b.code||!timingSafeEqual(Buffer.from(hash(b.code)),Buffer.from(hash(setup)))){
+   await db.$transaction(tx=>audit(tx,'anonymous','setup','auth','DENIED'))
+   throw new ForbiddenException()
+ }
+ if(b.password===b.code)throw new ForbiddenException()
  if(await db.user.count())throw new ConflictException()
  return this.create(b,roles[0],'bootstrap')
  })

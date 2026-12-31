@@ -21,6 +21,9 @@ const fields:Record<string,Schema>={
 export function Form({path,run,label,row={},extra={}}:{path:string,run:Run,label:string,row?:Row,extra?:Row}){
  const [busy,set]=useState(false)
  const schema={...fields[path]!}
+ if(path==='reports'&&extra.sim==='true'){
+   schema.kind=(schema.kind as string[]).filter(kind=>kind!=='Audit')
+ }
  if(path==='incidents/update'){
  const states=schema.status as string[]
  const index=states.indexOf(String(row.status))

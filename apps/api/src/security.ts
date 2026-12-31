@@ -7,6 +7,7 @@ import {resolve} from 'node:path'
 import {existsSync,mkdirSync,readFileSync,writeFileSync} from 'node:fs'
 import {hash,redact} from './domain'
 import {z} from 'zod'
+import {cloudSecrets} from './cloud-secrets'
 import type {Request} from 'express'
 export const cloud=process.env.RENDER==='true'||process.env.CYBERSHIELD_CLOUD==='true'
 function httpsOrigin(value:unknown){
@@ -19,6 +20,7 @@ export const origin=cloud?httpsOrigin(process.env.WEB_ORIGIN):'http://127.0.0.1:
 export const port=cloud?z.coerce.number().int().min(1).max(65535).parse(process.env.PORT):3010
 export const testing=process.env.NODE_ENV==='test'
 z.enum(['development','production','test']).optional().parse(process.env.NODE_ENV)
+const keys=cloud?cloudSecrets(process.env):undefined
 const root=resolve(__dirname,'../../../data')
 mkdirSync(root,{recursive:true})
 export const file=resolve(root,testing?'test-'+randomBytes(10).toString('hex')+'.db':'cybershield.db')
@@ -26,10 +28,9 @@ export const db=new PrismaClient({adapter:new PrismaBetterSqlite3({url:'file:'+f
 const secretFile=resolve(root,'jwt.key')
 export const nonce=()=>randomBytes(32).toString('hex')
 if(!cloud&&!testing&&!existsSync(secretFile))writeFileSync(secretFile,nonce(),{flag:'wx',mode:0o600})
-const secret=cloud?z.string().min(48).parse(process.env.JWT_SECRET):z.string().regex(/^[a-f0-9]{64}$/).parse(testing?nonce():readFileSync(secretFile,'utf8'))
+const secret=keys?.secret??z.string().regex(/^[a-f0-9]{64}$/).parse(testing?nonce():readFileSync(secretFile,'utf8'))
 export const jwt=new JwtService({secret,signOptions:{expiresIn:'10m',algorithm:'HS256'}})
-export const setup=cloud?z.string().min(32).max(128).parse(process.env.ADMIN_SETUP_CODE):nonce()
-if(cloud&&setup===secret)throw Error('Use independent secrets')
+export const setup=keys?.setup??nonce()
 export const roles=['Administrator','SOC Analyst','Security Viewer'] as const
 export const safe={id:true,email:true,role:true,active:true,created:true}
 export type Actor=Pick<User,'id'|'email'|'role'|'active'> & {sid:string}
@@ -59,7 +60,13 @@ export class Guard implements CanActivate{
  if(['auth/login','auth/setup','auth/refresh','health'].includes(path))return true
  const a=r.actor=await authenticate(r.headers.authorization?.replace(/^Bearer /,'')??'')
  const group=path.split('/')[0]!
- if(cloud&&(['events','collectors','assets'].includes(group)&&r.method==='POST'||path==='intelligence/legacy'||path==='intelligence/classify'))throw new ForbiddenException()
+ if(cloud){
+   if(group==='collectors'||path==='intelligence/legacy'||path==='intelligence/classify')throw new ForbiddenException()
+   if(r.method==='POST'){
+     if(group==='events'||group==='assets')throw new ForbiddenException()
+     if((group==='alerts'||group==='incidents')&&r.body?.sim!==true)throw new ForbiddenException()
+   }
+ }
  const admin=['users','audit','settings','collectors'].includes(group)||(['assets','rules'].includes(group)&&r.method!=='GET')
  if(admin&&a.role!==roles[0])throw new ForbiddenException()
  if(r.method!=='GET'&&a.role===roles[2]&&!['auth','reports'].includes(group))throw new ForbiddenException()
