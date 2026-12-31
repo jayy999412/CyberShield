@@ -18,7 +18,7 @@ Health: /api/v1/health. The existing dashboard commands must match render.yaml b
 
 ## Vercel Hobby
 
-Keep VITE_API_URL=https://cybershield-api-vj7b.onrender.com with repository root and vercel.json. Auth routes use a same-origin rewrite to that exact backend for host-only cookies. Socket.IO and other API requests go directly to Render. Keep both origins aligned. Use the existing administrator after migration. Only a genuinely empty database needs first-run setup.
+Keep VITE_API_URL=https://cybershield-neon-api.onrender.com with repository root and vercel.json. Auth routes use a same-origin rewrite to that exact backend for host-only cookies. Socket.IO and other API requests go directly to Render. Keep both origins aligned. Use the existing administrator after migration. Only a genuinely empty database needs first-run setup.
 
 Verify desktop and mobile login, reload, refresh after eight minutes, logout, viewer restrictions and simulation isolation. After a controlled Render restart verify the same administrator and synthetic record still exist. Free services may cold-start. Keep collectors disabled.
 

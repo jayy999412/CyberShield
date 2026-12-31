@@ -6,7 +6,7 @@
   "rewrites": [
     {
       "source": "/api/v1/auth/:path*",
-      "destination": "https://cybershield-api-vj7b.onrender.com/api/v1/auth/:path*"
+      "destination": "https://cybershield-neon-api.onrender.com/api/v1/auth/:path*"
     },
     {
       "source": "/(.*)",
