@@ -37,8 +37,8 @@ function Root(){
  if(user)return <Console user={user} exit={exit}/>
  return <main className="login"><article><ShieldCheck size={42}/><h1>CyberShield</h1><p>{setup?'First administrator':'Security operations · Sign in'}</p>
  <form onSubmit={async e=>{e.preventDefault();const body=Object.fromEntries(new FormData(e.currentTarget))
- try{if(setup){await api('auth/setup',body);setSetup(false);message('Account created. Sign in.')}else await enter('auth/login',body)}catch(err){message(String(err))}}}>
- <label>Email<Input name="email" type="email" required/></label><label>Password<Input name="password" type="password" minLength={12} required/></label>
+ try{if(setup){await api('auth/setup',body);setSetup(false);await enter('auth/login',{email:body.email,password:body.password})}else await enter('auth/login',body)}catch(err){message(String(err))}}}>
+ <label>Email<Input name="email" autoComplete="username" type="email" required/></label><label>Password<Input name="password" autoComplete={setup?"new-password":"current-password"} type="password" minLength={12} required/></label>
  {setup&&<label>{demo?'Administrator setup code':'Local setup code'}<Input type="password" name="code" required/></label>}
  <Button>{setup?'Create administrator':'Sign in'}</Button></form><p role="status">{error}</p><button onClick={()=>setSetup(!setup)}>{setup?'Return to login':'First run setup'}</button></article></main>
 }

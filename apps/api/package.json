@@ -7,7 +7,9 @@
     "migrate": "prisma migrate deploy",
     "build": "tsc",
     "start": "node ../../scripts/check.cjs --ports 3010 && node dist/main.js",
-    "test": "jest --runInBand"
+    "test": "jest --runInBand",
+    "generate:neon": "prisma generate --config neon.config.ts",
+    "migrate:neon": "prisma migrate deploy --config neon.config.ts"
   },
   "dependencies": {
     "@nestjs/common": "11",
@@ -17,6 +19,7 @@
     "@nestjs/swagger": "11",
     "@nestjs/throttler": "6",
     "@prisma/adapter-better-sqlite3": "7",
+    "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "7",
     "argon2": "0.44",
     "better-sqlite3": "12",

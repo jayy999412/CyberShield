@@ -1,37 +1,26 @@
-# Free demonstration deployment
+# CyberShield cloud cutover
 
-Use a new dedicated project for synthetic training only. Never upload local data, caches, log files, credentials or .env files. Only deploy from the reviewed Git commit. Do not select paid plans, disks or add-ons.
+Local development and automated tests retain SQLite. The cloud service requires a dedicated Neon Free database. Never use a shared PostgreSQL project or a local PostgreSQL server.
 
-1. Reserve a Vercel project on Hobby for an eligible personal portfolio. Import the repository with the root directory set to the repository root. Note the stable production domain. Choose Node 24.x and the Other framework preset. The first build will refuse to proceed until VITE_API_URL is configured.
-2. On Render, create a Blueprint from render.yaml. Check that the Node web service is Free. Set WEB_ORIGIN to the exact stable Vercel HTTPS origin without a path or trailing slash. Supply JWT_SECRET privately using 32 cryptographically random bytes encoded as 64 hexadecimal characters. Render generates ADMIN_SETUP_CODE for the Blueprint. When configuring a service manually, generate an independent second 64-character hexadecimal value for ADMIN_SETUP_CODE. Do not reuse the signing secret. Do not place them in Vercel or client code.
-3. Render installs workspace dependencies, generates Prisma Client, builds NestJS, creates the SQLite file if absent, deploys migrations, and binds to the provided PORT. Check /api/v1/health. Set VITE_API_URL on Vercel to the exact Render HTTPS origin without a path or trailing slash. Redeploy Vercel. vercel.json builds apps/web/dist and rewrites SPA routes.
-4. Use the private setup value from Render's secret environment controls for first-run setup. Use synthetic identities and demo-only passwords. Verify the signed-out route, login, simulation selector, WebSocket connectivity, report export and logout. Do not share privileged access. Preview domains are intentionally excluded.
-5. The frontend connects directly to the HTTPS API and upgrades Socket.IO to WSS. Cross-site cookie blocking may require another login after refresh. For reliable persistent sessions use same-site domains. Never relax the origin allowlist.
+## Before changing Render
 
-Render Free spins down after 15 minutes of inactivity. Allow about a minute for a cold start. The SQLite file is ephemeral and can disappear on spin-down, redeploy or restart. Treat all accounts, audit rows and demo history as disposable. Reinitialize only with the private setup secret. Rotate secrets if exposed. Cloud mode disables collectors and manual event ingestion. It does not provide a durable production security service.
+Keep auto-deploy paused. Preserve the running SQLite records using an authorized private snapshot and verify a data transfer before switching. The included baseline migration creates tables only. It does not copy users, sessions or history. If no snapshot is possible, stop before any redeploy, restart or secret change that could discard records. Never commit backups.
 
-References: [Render Free](https://render.com/docs/free), [Blueprint reference](https://render.com/docs/blueprint-spec), [Vercel rewrites](https://vercel.com/docs/rewrites).
+## Render Free
 
-## Manual dashboard settings
+Use the existing service, repository root, Node 24 and production mode. Keep CYBERSHIELD_CLOUD=true, WEB_ORIGIN=https://cybershield-seven-blue.vercel.app and platform PORT. In an isolated Neon project create a database named cybershield. Store its direct PostgreSQL URL privately as CYBERSHIELD_DATABASE_URL on Render only. Use a dedicated database owner, TLS and no pooled endpoint. Retain a strong JWT_SECRET and rotate ADMIN_SETUP_CODE to a fresh independent random 64-character hex secret in the private environment. Do not log either.
 
-Use repository jayy999412/CyberShield, branch main, root directory unchanged. Never configure a paid instance or disk.
+Build: npm ci --include=dev -w apps/api --include-workspace-root && npm run generate:neon -w apps/api && npm run build -w apps/api
 
-### Render
-- Runtime Node, Free, health check /api/v1/health. Leave PORT platform-managed.
-- Build: `npm ci --include=dev -w apps/api --include-workspace-root && npm run generate -w apps/api && npm run build -w apps/api`
-- Start: `node scripts/cloud-db.cjs && npm run migrate -w apps/api && node apps/api/dist/main.js`
-- Private environment: NODE_VERSION=24, NODE_ENV=production, CYBERSHIELD_CLOUD=true, WEB_ORIGIN, JWT_SECRET, ADMIN_SETUP_CODE. WEB_ORIGIN must equal the Vercel production origin with no path, wildcard or trailing slash.
+Start: npm run migrate:neon -w apps/api && node apps/api/dist/main.js
 
-### Vercel
-- Install: `npm ci --include=dev -w apps/web --include-workspace-root`
-- Build: `node scripts/check-origin.cjs && npm run build -w apps/web`
-- Output apps/web/dist. Set VITE_API_URL to the public HTTPS origin of the API without a trailing slash or path. Do not put secrets in VITE variables.
-- After a domain change, update both origins and redeploy. Socket.IO uses the API origin directly.
+Health: /api/v1/health. The existing dashboard commands must match render.yaml before cutover. Never run the SQLite startup script on Render.
 
-## Cloud security and data scope
-The backend validates both secrets at startup without logging their contents. Use a password manager to generate independent random values. The signing key must be at least 48 characters, and the setup code 32?128 characters. Setup allows five requests per minute per throttler tracker. Never reuse the setup code as a password. A database reset makes first-run setup available again. Keep the setup code private for the lifetime of the service and rotate it if disclosed.
+## Vercel Hobby
 
-Cloud queries and reports always use simulation data. Live writes, collector inventory, configuration and non-simulator jobs are prohibited, including for administrators. Pruning only touches eligible synthetic events in cloud mode. Synthetic Health reports summarize simulated resource and interruption events, never operating system telemetry. Security controls, accounts, configuration and audit entries are still real service state. Use a dedicated, empty demonstration database. Do not copy personal data to Render.
+Keep VITE_API_URL=https://cybershield-api-vj7b.onrender.com with repository root and vercel.json. Auth routes use a same-origin rewrite to that exact backend for host-only cookies. Socket.IO and other API requests go directly to Render. Keep both origins aligned. Use the existing administrator after migration. Only a genuinely empty database needs first-run setup.
+
+Verify desktop and mobile login, reload, refresh after eight minutes, logout, viewer restrictions and simulation isolation. After a controlled Render restart verify the same administrator and synthetic record still exist. Free services may cold-start. Keep collectors disabled.
 
 ## Release risk review
 

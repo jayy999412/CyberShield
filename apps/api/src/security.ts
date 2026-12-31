@@ -1,5 +1,7 @@
 import {CanActivate,ExecutionContext,Injectable,UnauthorizedException,ForbiddenException,ServiceUnavailableException} from '@nestjs/common'
 import {Prisma,PrismaClient,User} from '@prisma/client'
+import {PrismaPg} from '@prisma/adapter-pg'
+import {neonUrl} from './neon'
 import {PrismaBetterSqlite3} from '@prisma/adapter-better-sqlite3'
 import {JwtService} from '@nestjs/jwt'
 import {randomBytes} from 'node:crypto'
@@ -24,7 +26,7 @@ const keys=cloud?cloudSecrets(process.env):undefined
 const root=resolve(__dirname,'../../../data')
 mkdirSync(root,{recursive:true})
 export const file=resolve(root,testing?'test-'+randomBytes(10).toString('hex')+'.db':'cybershield.db')
-export const db=new PrismaClient({adapter:new PrismaBetterSqlite3({url:'file:'+file.replaceAll('\\','/')})})
+export const db=new PrismaClient({adapter:cloud&&!testing?new PrismaPg({connectionString:neonUrl(process.env.CYBERSHIELD_DATABASE_URL),max:3,connectionTimeoutMillis:15000}):new PrismaBetterSqlite3({url:'file:'+file.replaceAll('\\','/')})})
 const secretFile=resolve(root,'jwt.key')
 export const nonce=()=>randomBytes(32).toString('hex')
 if(!cloud&&!testing&&!existsSync(secretFile))writeFileSync(secretFile,nonce(),{flag:'wx',mode:0o600})

@@ -4,7 +4,7 @@ export const demo=!!import.meta.env.VITE_API_URL
 export let token=''
 export function setToken(next:string){token=next}
 export async function api<T>(path:string,body?:unknown):Promise<T>{
- const response=await fetch(host+'/api/v1/'+path,{method:body===undefined?'GET':'POST',credentials:'include',headers:{'Content-Type':'application/json','X-CyberShield':'1',Authorization:'Bearer '+token},body:JSON.stringify(body)})
+ const response=await fetch((demo&&path.startsWith('auth/')?'':host)+'/api/v1/'+path,{method:body===undefined?'GET':'POST',credentials:'include',headers:{'Content-Type':'application/json','X-CyberShield':'1',Authorization:'Bearer '+token},body:JSON.stringify(body)})
  if(!response.ok){
  const error=await response.json().catch(()=>null)
  throw Error(error?.message||'Request failed ('+response.status+')')

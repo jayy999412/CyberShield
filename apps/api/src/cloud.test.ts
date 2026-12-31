@@ -46,7 +46,7 @@ test('cloud sandbox: bootstrap, permissions, synthetic investigation, reports an
     const login=await post('auth/login',account).expect(201)
     token=login.body.access
     const cookie=login.get('Set-Cookie')![0]!
-    for(const flag of ['HttpOnly','Secure','SameSite=None'])expect(cookie.includes(flag)).toBe(true)
+    for(const flag of ['HttpOnly','Secure','SameSite=Strict'])expect(cookie.includes(flag)).toBe(true)
     const admin=(await get('auth/me')).body.id
     for(const mode of ['host','integrity','events','windows','network']){
       await post('monitoring',{mode,action:'start',approved:true}).expect(403)

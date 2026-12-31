@@ -3,8 +3,8 @@ services:
     name: cybershield-api
     runtime: node
     plan: free
-    buildCommand: npm ci --include=dev -w apps/api --include-workspace-root && npm run generate -w apps/api && npm run build -w apps/api
-    startCommand: node scripts/cloud-db.cjs && npm run migrate -w apps/api && node apps/api/dist/main.js
+    buildCommand: npm ci --include=dev -w apps/api --include-workspace-root && npm run generate:neon -w apps/api && npm run build -w apps/api
+    startCommand: npm run migrate:neon -w apps/api && node apps/api/dist/main.js
     healthCheckPath: /api/v1/health
     envVars:
       - key: NODE_VERSION
@@ -14,6 +14,8 @@ services:
       - key: CYBERSHIELD_CLOUD
         value: "true"
       - key: WEB_ORIGIN
+        sync: false
+      - key: CYBERSHIELD_DATABASE_URL
         sync: false
       - key: JWT_SECRET
         sync: false

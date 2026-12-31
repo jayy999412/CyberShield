@@ -5,6 +5,10 @@
   "outputDirectory": "apps/web/dist",
   "rewrites": [
     {
+      "source": "/api/v1/auth/:path*",
+      "destination": "https://cybershield-api-vj7b.onrender.com/api/v1/auth/:path*"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }

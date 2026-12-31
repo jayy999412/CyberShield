@@ -1,4 +1,5 @@
 import {Controller,Get,Post,Body,Req as RequestParam,Res,UnauthorizedException,ForbiddenException,ConflictException} from '@nestjs/common'
+import {Transform} from 'class-transformer'
 import {IsEmail,IsString,Length,IsOptional,IsIn} from 'class-validator'
 import {hash as passwordHash,verify,argon2id} from 'argon2'
 import {Throttle} from '@nestjs/throttler'
@@ -9,12 +10,12 @@ import {hash} from './domain'
 import {ingest} from './pipeline'
 import {z} from 'zod'
 class Credentials{
- @IsEmail() @Length(3,150) email!:string
+ @Transform(({value})=>typeof value==='string'?value.trim():value) @IsEmail() @Length(3,150) email!:string
  @IsString() @Length(12,128) password!:string
  @IsOptional() @IsString() @Length(1,128) code?:string
  @IsOptional() @IsIn(roles) role?:string
 }
-const options={httpOnly:true,secure:cloud,sameSite:cloud?'none' as const:'strict' as const,path:'/api/v1/auth',maxAge:86400000}
+const options={httpOnly:true,secure:cloud,sameSite:'strict' as const,path:'/api/v1/auth',maxAge:86400000}
 async function issue(tx:Tx,userId:string,res:Response,family:string=randomUUID()){
  const token=nonce()
  const s=await tx.refreshToken.create({data:{family,userId,digest:hash(token),expires:new Date(Date.now()+options.maxAge),revoked:false}})
